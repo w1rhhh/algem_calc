@@ -15,9 +15,11 @@ Solution<Vector> add(Vector a, Vector b, {bool isSubtract = false}) {
   final latexRows = <String>[];
 
   for (var i = 0; i < a.size; ++i) {
-    final latex = "${a[i].toLatex()} $sign ${_wrap(b[i])}";
-    latexRows.add(latex);
-    leaves.add(Leaf("Координата №${i + 1}: $latex = ${answer[i].toLatex()}"));
+    final expr = "${a[i].toLatex()} $sign ${_wrap(b[i])}";
+    latexRows.add(expr);
+    leaves.add(
+      Leaf("Координата №${i + 1}", latex: "$expr = ${answer[i].toLatex()}"),
+    );
   }
 
   final midMatrix =
@@ -25,7 +27,7 @@ Solution<Vector> add(Vector a, Vector b, {bool isSubtract = false}) {
   final fullLatex =
       "${a.toLatex()} $sign ${b.toLatex()} = $midMatrix = ${answer.toLatex()}";
 
-  return Solution(answer, "$head: $fullLatex", leaves);
+  return Solution(answer, head, latex: fullLatex, leaves: leaves);
 }
 
 Solution<Vector> sub(Vector a, Vector b) => add(a, b, isSubtract: true);
@@ -38,9 +40,11 @@ Solution<Vector> scale(Vector a, Object scalar) {
   final latexRows = <String>[];
 
   for (var i = 0; i < a.size; ++i) {
-    final latex = "${_wrap(k)} \\cdot ${_wrap(a[i])}";
-    latexRows.add(latex);
-    leaves.add(Leaf("Координата №${i + 1}: $latex = ${answer[i].toLatex()}"));
+    final expr = "${_wrap(k)} \\cdot ${_wrap(a[i])}";
+    latexRows.add(expr);
+    leaves.add(
+      Leaf("Координата №${i + 1}", latex: "$expr = ${answer[i].toLatex()}"),
+    );
   }
 
   final midMatrix =
@@ -48,7 +52,12 @@ Solution<Vector> scale(Vector a, Object scalar) {
   final fullLatex =
       "${_wrap(k)} \\cdot ${a.toLatex()} = $midMatrix = ${answer.toLatex()}";
 
-  return Solution(answer, "Умножение на скаляр: $fullLatex", leaves);
+  return Solution(
+    answer,
+    "Умножение на скаляр",
+    latex: fullLatex,
+    leaves: leaves,
+  );
 }
 
 Solution<Fraction> dot(Vector a, Vector b) {
@@ -65,13 +74,20 @@ Solution<Fraction> dot(Vector a, Vector b) {
     pairLatex.add(expr);
     prodLatex.add(_wrap(prod));
 
-    leaves.add(Leaf("Произведение пары №${i + 1}: $expr = ${prod.toLatex()}"));
+    leaves.add(
+      Leaf("Произведение пары №${i + 1}", latex: "$expr = ${prod.toLatex()}"),
+    );
   }
 
   final fullLatex =
       "${a.toLatex()} \\cdot ${b.toLatex()} = ${pairLatex.join(" + ")} = ${prodLatex.join(" + ")} = ${answer.toLatex()}";
 
-  return Solution(answer, "Скалярное произведение: $fullLatex", leaves);
+  return Solution(
+    answer,
+    "Скалярное произведение",
+    latex: fullLatex,
+    leaves: leaves,
+  );
 }
 
 Solution<Vector> cross(Vector a, Vector b) {
@@ -89,13 +105,19 @@ Solution<Vector> cross(Vector a, Vector b) {
 
   final leaves = <Step>[
     Leaf(
-      "Координата X (при i): \\begin{vmatrix} ${a2.toLatex()} & ${a3.toLatex()} \\\\ ${b2.toLatex()} & ${b3.toLatex()} \\end{vmatrix} = $exprX = ${answer[0].toLatex()}",
+      "Координата X (при i)",
+      latex:
+          "\\begin{vmatrix} ${a2.toLatex()} & ${a3.toLatex()} \\\\ ${b2.toLatex()} & ${b3.toLatex()} \\end{vmatrix} = $exprX = ${answer[0].toLatex()}",
     ),
     Leaf(
-      "Координата Y (при -j): -\\begin{vmatrix} ${a1.toLatex()} & ${a3.toLatex()} \\\\ ${b1.toLatex()} & ${b3.toLatex()} \\end{vmatrix} = $exprY = ${answer[1].toLatex()}",
+      "Координата Y (при -j)",
+      latex:
+          "-\\begin{vmatrix} ${a1.toLatex()} & ${a3.toLatex()} \\\\ ${b1.toLatex()} & ${b3.toLatex()} \\end{vmatrix} = $exprY = ${answer[1].toLatex()}",
     ),
     Leaf(
-      "Координата Z (при k): \\begin{vmatrix} ${a1.toLatex()} & ${a2.toLatex()} \\\\ ${b1.toLatex()} & ${b2.toLatex()} \\end{vmatrix} = $exprZ = ${answer[2].toLatex()}",
+      "Координата Z (при k)",
+      latex:
+          "\\begin{vmatrix} ${a1.toLatex()} & ${a2.toLatex()} \\\\ ${b1.toLatex()} & ${b2.toLatex()} \\end{vmatrix} = $exprZ = ${answer[2].toLatex()}",
     ),
   ];
 
@@ -109,7 +131,12 @@ Solution<Vector> cross(Vector a, Vector b) {
   final fullLatex =
       "${a.toLatex()} \\times ${b.toLatex()} = $detLatex = ${answer.toLatex()}";
 
-  return Solution(answer, "Векторное произведение: $fullLatex", leaves);
+  return Solution(
+    answer,
+    "Векторное произведение",
+    latex: fullLatex,
+    leaves: leaves,
+  );
 }
 
 Solution<Fraction> mixed(Vector a, Vector b, Vector c) {
@@ -119,8 +146,10 @@ Solution<Fraction> mixed(Vector a, Vector b, Vector c) {
   final fullLatex =
       "\\left(${a.toLatex()} \\times ${b.toLatex()}\\right) \\cdot ${c.toLatex()} = ${crossSol.answer.toLatex()} \\cdot ${c.toLatex()} = ${dotSol.answer.toLatex()}";
 
-  return Solution(dotSol.answer, "Смешанное произведение: $fullLatex", [
-    crossSol.steps,
-    dotSol.steps,
-  ]);
+  return Solution(
+    dotSol.answer,
+    "Смешанное произведение",
+    latex: fullLatex,
+    leaves: [crossSol.steps, dotSol.steps],
+  );
 }
