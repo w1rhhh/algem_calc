@@ -43,4 +43,7 @@ class Solution<T> {
 
   @override
   String toString() => "$steps[ОТВЕТ] $answer";
+
+  String? get latex => root.latex;
+  List<Step> get leaves => root.leaves;
 }
