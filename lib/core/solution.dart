@@ -32,7 +32,7 @@ final class Leaf extends Step {
 
 class Solution<T> {
   final T answer;
-  final Step steps;
+  final Node steps;
 
   Solution(
     this.answer,
@@ -44,6 +44,6 @@ class Solution<T> {
   @override
   String toString() => "$steps[ОТВЕТ] $answer";
 
-  String? get latex => root.latex;
-  List<Step> get leaves => root.leaves;
+  String? get latex => steps.latex;
+  List<Step> get leaves => steps.leaves;
 }
