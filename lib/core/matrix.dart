@@ -1,6 +1,7 @@
 import "exception.dart";
 import "fraction.dart";
 import "vector.dart";
+import "gauss.dart";
 
 class Matrix {
   final List<List<Fraction>> data;
@@ -237,72 +238,22 @@ class Matrix {
     return Vector(result);
   }
 
-  List<List<Fraction>> _copyGrid() =>
-      data.map((row) => List<Fraction>.from(row)).toList();
+  Matrix toRowEchelon() => Matrix._(gaussForward(data).grid);
 
-  ({Matrix echelon, int swaps, int rank}) _gaussianElimination() {
-    final grid = _copyGrid();
-    int pivotRow = 0;
-    int swaps = 0;
+  Matrix toReducedRowEchelon() => Matrix._(gaussJordan(data).grid);
 
-    for (int col = 0; col < cols && pivotRow < rows; ++col) {
-      int? foundRow;
-      for (var r = pivotRow; r < rows; ++r) {
-        if (!grid[r][col].isZero) {
-          foundRow = r;
-          break;
-        }
-      }
-
-      if (foundRow == null) continue;
-
-      if (foundRow != pivotRow) {
-        final temp = grid[pivotRow];
-        grid[pivotRow] = grid[foundRow];
-        grid[foundRow] = temp;
-        swaps++;
-      }
-
-      final pivot = grid[pivotRow][col];
-
-      for (var r = pivotRow + 1; r < rows; ++r) {
-        if (grid[r][col].isZero) continue;
-
-        final factor = grid[r][col] / pivot;
-        grid[r][col] = Fraction(0);
-
-        for (var c = col + 1; c < cols; ++c) {
-          grid[r][c] -= factor * grid[pivotRow][c];
-        }
-      }
-
-      pivotRow++;
-    }
-
-    return (echelon: Matrix._(grid), swaps: swaps, rank: pivotRow);
-  }
-
-  Matrix toRowEchelon() => _gaussianElimination().echelon;
-
-  int get rank => _gaussianElimination().rank;
+  int get rank => gaussForward(data).rank;
 
   Fraction get det {
-    if (!isSquare) {
-      throw CalcException.notSquare();
-    }
+    if (!isSquare) throw CalcException.notSquare();
+    final (:grid, :swaps, :rank, leaves: _) = gaussForward(data);
+    if (rank < rows) return Fraction(0);
 
-    final (:echelon, :swaps, :rank) = _gaussianElimination();
-
-    if (rank < rows) {
-      return Fraction(0);
-    }
-
-    var det = swaps.isOdd ? Fraction(-1) : Fraction(1);
+    var res = swaps.isOdd ? Fraction(-1) : Fraction(1);
     for (var i = 0; i < rows; ++i) {
-      det *= echelon.data[i][i];
+      res *= grid[i][i];
     }
-
-    return det;
+    return res;
   }
 
   Matrix concat(Matrix other) {
@@ -313,51 +264,6 @@ class Matrix {
     }
 
     return Matrix._(List.generate(rows, (r) => [...data[r], ...other.data[r]]));
-  }
-
-  Matrix toReducedRowEchelon() {
-    final grid = _copyGrid();
-    int pivotRow = 0;
-
-    for (var col = 0; col < cols && pivotRow < rows; ++col) {
-      int? foundRow;
-      for (var r = pivotRow; r < rows; ++r) {
-        if (!grid[r][col].isZero) {
-          foundRow = r;
-          break;
-        }
-      }
-
-      if (foundRow == null) continue;
-
-      if (foundRow != pivotRow) {
-        final temp = grid[pivotRow];
-        grid[pivotRow] = grid[foundRow];
-        grid[foundRow] = temp;
-      }
-
-      final pivot = grid[pivotRow][col];
-      if (!pivot.isOne) {
-        for (var c = col; c < cols; ++c) {
-          grid[pivotRow][c] = grid[pivotRow][c] / pivot;
-        }
-      }
-
-      for (var r = 0; r < rows; ++r) {
-        if (r == pivotRow || grid[r][col].isZero) continue;
-
-        final factor = grid[r][col];
-        grid[r][col] = Fraction(0);
-
-        for (var c = col + 1; c < cols; ++c) {
-          grid[r][c] -= factor * grid[pivotRow][c];
-        }
-      }
-
-      pivotRow++;
-    }
-
-    return Matrix._(grid);
   }
 
   Matrix inverse() {

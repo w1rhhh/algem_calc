@@ -1,10 +1,8 @@
 import "solution.dart";
 import "fraction.dart";
+import "latex_utils.dart";
 import "vector.dart" as vec;
 import "vector.dart" show Vector;
-
-String _wrap(Fraction f) =>
-    f < Fraction(0) ? "\\left(${f.toLatex()}\\right)" : f.toLatex();
 
 Solution<Vector> add(Vector a, Vector b, {bool isSubtract = false}) {
   final answer = isSubtract ? (a - b) : (a + b);
@@ -15,7 +13,7 @@ Solution<Vector> add(Vector a, Vector b, {bool isSubtract = false}) {
   final latexRows = <String>[];
 
   for (var i = 0; i < a.size; ++i) {
-    final expr = "${a[i].toLatex()} $sign ${_wrap(b[i])}";
+    final expr = "${a[i].toLatex()} $sign ${wrapLatex(b[i])}";
     latexRows.add(expr);
     leaves.add(
       Leaf("Координата №${i + 1}", latex: "$expr = ${answer[i].toLatex()}"),
@@ -40,7 +38,7 @@ Solution<Vector> scale(Vector a, Object scalar) {
   final latexRows = <String>[];
 
   for (var i = 0; i < a.size; ++i) {
-    final expr = "${_wrap(k)} \\cdot ${_wrap(a[i])}";
+    final expr = "${wrapLatex(k)} \\cdot ${wrapLatex(a[i])}";
     latexRows.add(expr);
     leaves.add(
       Leaf("Координата №${i + 1}", latex: "$expr = ${answer[i].toLatex()}"),
@@ -50,7 +48,7 @@ Solution<Vector> scale(Vector a, Object scalar) {
   final midMatrix =
       "\\begin{pmatrix} ${latexRows.join(" \\\\ ")} \\end{pmatrix}";
   final fullLatex =
-      "${_wrap(k)} \\cdot ${a.toLatex()} = $midMatrix = ${answer.toLatex()}";
+      "${wrapLatex(k)} \\cdot ${a.toLatex()} = $midMatrix = ${answer.toLatex()}";
 
   return Solution(
     answer,
@@ -69,10 +67,10 @@ Solution<Fraction> dot(Vector a, Vector b) {
 
   for (var i = 0; i < a.size; ++i) {
     final prod = a[i] * b[i];
-    final expr = "${_wrap(a[i])} \\cdot ${_wrap(b[i])}";
+    final expr = "${wrapLatex(a[i])} \\cdot ${wrapLatex(b[i])}";
 
     pairLatex.add(expr);
-    prodLatex.add(_wrap(prod));
+    prodLatex.add(wrapLatex(prod));
 
     leaves.add(
       Leaf("Произведение пары №${i + 1}", latex: "$expr = ${prod.toLatex()}"),
@@ -97,11 +95,11 @@ Solution<Vector> cross(Vector a, Vector b) {
   final b1 = b[0], b2 = b[1], b3 = b[2];
 
   final exprX =
-      "${_wrap(a2)} \\cdot ${_wrap(b3)} - ${_wrap(a3)} \\cdot ${_wrap(b2)}";
+      "${wrapLatex(a2)} \\cdot ${wrapLatex(b3)} - ${wrapLatex(a3)} \\cdot ${wrapLatex(b2)}";
   final exprY =
-      "-\\left(${_wrap(a1)} \\cdot ${_wrap(b3)} - ${_wrap(a3)} \\cdot ${_wrap(b1)}\\right)";
+      "-\\left(${wrapLatex(a1)} \\cdot ${wrapLatex(b3)} - ${wrapLatex(a3)} \\cdot ${wrapLatex(b1)}\\right)";
   final exprZ =
-      "${_wrap(a1)} \\cdot ${_wrap(b2)} - ${_wrap(a2)} \\cdot ${_wrap(b1)}";
+      "${wrapLatex(a1)} \\cdot ${wrapLatex(b2)} - ${wrapLatex(a2)} \\cdot ${wrapLatex(b1)}";
 
   final leaves = <Step>[
     Leaf(

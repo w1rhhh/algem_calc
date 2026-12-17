@@ -1,5 +1,7 @@
 import "exception.dart";
 import "fraction.dart";
+import "gauss.dart";
+import "latex_utils.dart";
 import "matrix.dart";
 import "matrix_steps.dart" as mstep;
 import "solution.dart";
@@ -41,13 +43,18 @@ final class InfiniteSolutions extends Result {
 
   @override
   String toString() {
-    final basic = basicVars.map((i) => "x${i + 1}").join(", ");
+    final basic = basicVars.isEmpty
+        ? "нет"
+        : basicVars.map((i) => "x${i + 1}").join(", ");
     final free = List.generate(
       freeVars.length,
       (k) => "x${freeVars[k] + 1} = C${k + 1}",
     ).join(", ");
     final eqs = expressions.entries
-        .map((e) => "x${e.key + 1} = ${e.value}")
+        .map((e) {
+          final clean = e.value.replaceAll(RegExp(r"[_{}]"), "");
+          return "x${e.key + 1} = $clean";
+        })
         .join("\n");
     return "Бесконечно много решений.\n"
         "Базисные: $basic\n"
@@ -122,8 +129,7 @@ Solution<Result> solveMatrix(Matrix a, Vector b) {
 Solution<Result> solveCramer(Matrix a, Vector b) {
   _checkSquareSystem(a, b);
 
-  // Шаг 1: главный определитель Δ
-  final mainDetSol = mstep.determinant(a);
+  final mainDetSol = mstep.det(a, label: "\\Delta");
   final delta = mainDetSol.answer;
 
   if (delta.isZero) {
@@ -143,7 +149,7 @@ Solution<Result> solveCramer(Matrix a, Vector b) {
 
   for (var i = 0; i < a.cols; ++i) {
     final ai = _replaceColumn(a, i, b);
-    final detSol = mstep.determinant(ai);
+    final detSol = mstep.det(ai, label: "\\Delta_{${i + 1}}");
     final deltaI = detSol.answer;
     final xi = deltaI / delta;
 
@@ -179,26 +185,6 @@ Solution<Result> solveCramer(Matrix a, Vector b) {
     latex: answer.toLatex(),
     leaves: leaves,
   );
-}
-
-String _wrap(Fraction f) =>
-    f < Fraction(0) ? "\\left(${f.toLatex()}\\right)" : f.toLatex();
-
-String _augGridToLatex(List<List<Fraction>> grid, int splitCol) {
-  final body = grid
-      .map((row) => row.map((e) => e.toLatex()).join(" & "))
-      .join(" \\\\ ");
-  final leftCols = "c" * splitCol;
-  return "\\left(\\begin{array}{$leftCols|c} $body \\end{array}\\right)";
-}
-
-String _rowOpLatex(int targetRow, int pivotRow, Fraction factor) {
-  final t = targetRow + 1;
-  final p = pivotRow + 1;
-  final sign = factor < Fraction(0) ? "+" : "-";
-  final absFactor = factor.abs();
-  final coeff = absFactor.isOne ? "" : "${absFactor.toLatex()} \\cdot ";
-  return "R_{$t} \\leftarrow R_{$t} $sign ${coeff}R_{$p}";
 }
 
 String _buildExpression(
@@ -241,92 +227,25 @@ Solution<Result> solveGauss(Matrix a, Vector b) {
   final m = a.rows;
   final n = a.cols;
   final aug = a.concat(Matrix.fromVectors([b]));
-  final grid = aug.data.map((row) => List<Fraction>.from(row)).toList();
 
-  final rrefLeaves = <Step>[
-    Leaf(
-      "Составляем расширенную матрицу [A | B]",
-      latex: _augGridToLatex(grid, n),
-    ),
-  ];
+  final (:grid, :pivotCols, :colToRow, leaves: rrefLeaves) = gaussJordan(
+    aug.data,
+    maxCols: n,
+    splitCol: n,
+    recordSteps: true,
+    initText: "Составляем расширенную матрицу [A | B]",
+  );
 
-  final pivotCols = <int>[];
-  final colToRow = <int, int>{};
-  int pivotRow = 0;
-
-  for (var col = 0; col < n && pivotRow < m; ++col) {
-    int? foundRow;
-    for (var r = pivotRow; r < m; ++r) {
-      if (!grid[r][col].isZero) {
-        foundRow = r;
-        break;
-      }
-    }
-
-    if (foundRow == null) continue;
-
-    if (foundRow != pivotRow) {
-      final temp = grid[pivotRow];
-      grid[pivotRow] = grid[foundRow];
-      grid[foundRow] = temp;
-
-      rrefLeaves.add(
-        Leaf(
-          "Меняем местами строки ${pivotRow + 1} и ${foundRow + 1}",
-          latex:
-              "R_{${pivotRow + 1}} \\leftrightarrow R_{${foundRow + 1}} \\Rightarrow ${_augGridToLatex(grid, n)}",
-        ),
-      );
-    }
-
-    final pivot = grid[pivotRow][col];
-    if (!pivot.isOne) {
-      for (var c = col; c <= n; ++c) {
-        grid[pivotRow][c] = grid[pivotRow][c] / pivot;
-      }
-
-      rrefLeaves.add(
-        Leaf(
-          "Нормируем строку ${pivotRow + 1}",
-          latex:
-              "R_{${pivotRow + 1}} \\leftarrow R_{${pivotRow + 1}} \\div ${_wrap(pivot)} \\Rightarrow ${_augGridToLatex(grid, n)}",
-        ),
-      );
-    }
-
-    for (var r = 0; r < m; ++r) {
-      if (r == pivotRow || grid[r][col].isZero) continue;
-
-      final factor = grid[r][col];
-      grid[r][col] = Fraction(0);
-
-      for (var c = col + 1; c <= n; ++c) {
-        grid[r][c] -= factor * grid[pivotRow][c];
-      }
-
-      rrefLeaves.add(
-        Leaf(
-          "Обнуляем элемент [${r + 1}, ${col + 1}]",
-          latex:
-              "${_rowOpLatex(r, pivotRow, factor)} \\Rightarrow ${_augGridToLatex(grid, n)}",
-        ),
-      );
-    }
-
-    pivotCols.add(col);
-    colToRow[col] = pivotRow;
-    pivotRow++;
-  }
+  final pivotRow = pivotCols.length;
 
   final leaves = <Step>[
     Node(
       "1. Приводим расширенную матрицу к улучшенному ступенчатому виду (RREF)",
-      latex: _augGridToLatex(grid, n),
+      latex: gridToLatex(grid, splitCol: n),
       leaves: rrefLeaves,
     ),
   ];
 
-  // Проверка на несовместность: строка вида [0 ... 0 | c], где c != 0
   for (var r = pivotRow; r < m; ++r) {
     if (!grid[r][n].isZero) {
       leaves.add(
@@ -346,7 +265,6 @@ Solution<Result> solveGauss(Matrix a, Vector b) {
     }
   }
 
-  // Случай 1: единственное решение (все n столбцов — ведущие)
   if (pivotCols.length == n) {
     final coords = List.generate(n, (i) => grid[i][n]);
     final answer = UniqueSolution(Vector(coords));
@@ -366,13 +284,14 @@ Solution<Result> solveGauss(Matrix a, Vector b) {
     );
   }
 
-  // Случай 2: бесконечно много решений
   final freeVars = <int>[
     for (var c = 0; c < n; ++c)
       if (!colToRow.containsKey(c)) c,
   ];
 
-  final basicText = pivotCols.map((i) => "x${i + 1}").join(", ");
+  final basicText = pivotCols.isEmpty
+      ? "нет"
+      : pivotCols.map((i) => "x${i + 1}").join(", ");
   final freeAssignLatex = List.generate(
     freeVars.length,
     (k) => "x_{${freeVars[k] + 1}} = C_{${k + 1}}",
