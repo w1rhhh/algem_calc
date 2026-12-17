@@ -1,28 +1,110 @@
-import "core/vector.dart";
-import "core/fraction.dart";
-import "core/vector_steps.dart" as step;
+import "package:flutter/material.dart";
+
+import "ui/screens/vector_screen.dart";
+import "ui/screens/slae_screen.dart";
+import "ui/screens/matrix_screen.dart";
+import "ui/theme/app_theme.dart";
+import "ui/widgets/floating_nav_bar.dart";
 
 void main() {
-  final a = Vector(1, "1/2", "-3/4");
-  final b = Vector(2, -1, 4);
-  final c = Vector(0, 3, "5/2");
+  runApp(const AlgemCalcApp());
+}
 
-  final fast = a + b * 2 - c;
-  print("Быстрый расчёт: $fast\n");
+class AlgemCalcApp extends StatefulWidget {
+  const AlgemCalcApp({super.key});
 
-  print("ТЕСТ 2. Сложение");
-  print(step.add(a, b));
+  @override
+  State<AlgemCalcApp> createState() => _AlgemCalcAppState();
+}
 
-  print("\nТЕСТ 3. Смешанное произведение");
-  print(step.mixed(a, b, c));
+class _AlgemCalcAppState extends State<AlgemCalcApp> {
+  late final ThemeData _lightTheme;
+  late final ThemeData _darkTheme;
+  ThemeMode _themeMode = ThemeMode.dark;
 
-  print("\nТЕСТ 4. Остаток от деления у Fraction");
-  final first = Fraction(9, 7);
-  final second = Fraction(1);
+  @override
+  void initState() {
+    super.initState();
+    _lightTheme = AppTheme.light();
+    _darkTheme = AppTheme.dark();
+  }
 
-  print(first % second);
-  print(first.toDouble());
-  print(first.floor());
-  print(first.ceil());
-  print(Fraction(4).ceil());
+  void _toggleTheme() {
+    setState(() {
+      _themeMode = _themeMode == ThemeMode.dark
+          ? ThemeMode.light
+          : ThemeMode.dark;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: "Algem Calc",
+      debugShowCheckedModeBanner: false,
+      theme: _lightTheme,
+      darkTheme: _darkTheme,
+      themeMode: _themeMode,
+      themeAnimationDuration: Duration.zero,
+      home: _AppShell(
+        isDark: _themeMode == ThemeMode.dark,
+        onToggleTheme: _toggleTheme,
+      ),
+    );
+  }
+}
+
+class _AppShell extends StatefulWidget {
+  final bool isDark;
+  final VoidCallback onToggleTheme;
+
+  const _AppShell({required this.isDark, required this.onToggleTheme});
+
+  @override
+  State<_AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<_AppShell> {
+  int _tab = 0;
+
+  static const _titles = ["Матрицы", "СЛАУ", "Векторы"];
+  static const _items = [
+    FloatingNavItem(icon: Icons.grid_view_rounded, label: "Матрицы"),
+    FloatingNavItem(icon: Icons.functions_rounded, label: "СЛАУ"),
+    FloatingNavItem(icon: Icons.north_east_rounded, label: "Векторы"),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      extendBody: true,
+      appBar: AppBar(
+        title: Padding(
+          padding: const EdgeInsets.only(left: 4),
+          child: Text(_titles[_tab]),
+        ),
+        actions: [
+          IconButton(
+            tooltip: "Сменить тему",
+            onPressed: widget.onToggleTheme,
+            icon: Icon(
+              widget.isDark
+                  ? Icons.light_mode_rounded
+                  : Icons.dark_mode_rounded,
+            ),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
+      body: IndexedStack(
+        index: _tab,
+        children: const [MatrixScreen(), SlaeScreen(), VectorScreen()],
+      ),
+      bottomNavigationBar: FloatingNavBar(
+        currentIndex: _tab,
+        items: _items,
+        onTap: (i) => setState(() => _tab = i),
+      ),
+    );
+  }
 }

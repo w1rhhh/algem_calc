@@ -149,7 +149,7 @@ Solution<int> rank(Matrix a) {
   return Solution(
     rank,
     "Нахождение ранга матрицы",
-    latex: "\\operatorname{rank}${a.toLatex()} = $rank",
+    latex: "\\mathrm{rank}${a.toLatex()} = $rank",
     leaves: [
       Node(
         "Приводим матрицу к ступенчатому виду",
@@ -158,7 +158,7 @@ Solution<int> rank(Matrix a) {
       ),
       Leaf(
         "Считаем количество ненулевых строк в ступенчатой матрице",
-        latex: "\\operatorname{rank}(A) = $rank",
+        latex: "\\mathrm{rank}(A) = $rank",
       ),
     ],
   );
@@ -279,6 +279,12 @@ Solution<Matrix> inverse(Matrix a) {
     answer,
     "Нахождение обратной матрицы (метод Гаусса–Жордана)",
     latex: "${a.toLatex()}^{-1} = ${answer.toLatex()}",
-    leaves: leaves,
+    leaves: [
+      Node(
+        "Приводим расширенную матрицу [A | E] к виду [E | A⁻¹]",
+        latex: "A^{-1} = ${answer.toLatex()}",
+        leaves: leaves,
+      ),
+    ],
   );
 }
