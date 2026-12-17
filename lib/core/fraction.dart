@@ -92,17 +92,21 @@ class Fraction implements Comparable<Fraction> {
     }
 
     if (clean.contains(".")) {
-      final parts = clean.split(".");
+      final isNegative = clean.startsWith("-");
+      final unsigned = isNegative ? clean.substring(1) : clean;
+      final parts = unsigned.split(".");
 
       if (parts.length != 2 || parts[1].trim().isEmpty) {
         throw CalcException.invalidFormat("[Ошибка] Дробь введена неверно.");
       }
 
-      final isNegative = clean.startsWith("-");
-      final wholeStr = parts[0].replaceAll("-", "").trim();
+      final wholeStr = parts[0].trim();
       final fracStr = parts[1].trim();
 
-      if (fracStr.startsWith("-") || fracStr.startsWith("+")) {
+      if (wholeStr.startsWith("-") ||
+          wholeStr.startsWith("+") ||
+          fracStr.startsWith("-") ||
+          fracStr.startsWith("+")) {
         throw CalcException.invalidFormat("[Ошибка] Дробь введена неверно.");
       }
 
@@ -264,7 +268,7 @@ class Fraction implements Comparable<Fraction> {
   }
 }
 
-Fraction toFraction(Object value) {
+Fraction toFraction(Object? value) {
   return switch (value) {
     Fraction f => f,
     int i => Fraction(i),

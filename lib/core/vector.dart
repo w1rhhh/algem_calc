@@ -15,28 +15,18 @@ class Vector {
         );
       }
 
-      final list = a.map((e) => toFraction(e as Object)).toList();
+      final list = a.map((e) => toFraction(e)).toList();
 
       if (list.isEmpty) {
         throw CalcException.isEmpty("[Ошибка] Вектор не может быть пустым.");
       }
 
-      if (list.length < 2) {
-        throw CalcException.dimension(
-          "[Ошибка] Вектор должен содержать минимум 2 координаты.",
-        );
-      }
-
       return Vector._(list);
-    }
-
-    if (b == null) {
-      throw CalcException.dimension("[Ошибка] Вектор не может быть одномерным");
     }
 
     return Vector._([
       toFraction(a),
-      toFraction(b),
+      if (b != null) toFraction(b),
       if (c != null) toFraction(c),
       if (d != null) toFraction(d),
     ]);

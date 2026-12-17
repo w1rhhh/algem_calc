@@ -52,7 +52,12 @@ final class InfiniteSolutions extends Result {
     ).join(", ");
     final eqs = expressions.entries
         .map((e) {
-          final clean = e.value.replaceAll(RegExp(r"[_{}]"), "");
+          final clean = e.value
+              .replaceAllMapped(
+                RegExp(r"\\frac\{([^}]+)\}\{([^}]+)\}"),
+                (m) => "${m[1]}/${m[2]}",
+              )
+              .replaceAll(RegExp(r"[_{}]"), "");
           return "x${e.key + 1} = $clean";
         })
         .join("\n");
